@@ -1,39 +1,53 @@
 # Architecture — LeadQualify Bot
 
-Status: approved minimal design. No source code, migrations or runtime behavior is claimed to exist.
+Status: proposed minimal design for the ₹33,000 bounded pilot. No source code, migrations or runtime behavior is claimed to exist. Explicit decisions are in `ADR.md`.
 
 ## Deployment shape and modules
-**Next.js full-stack application with server-side domain modules.** Prefer one deployable business backend to keep the ₹33,000 envelope realistic. Preview stack: `Next.js, Node.js, PostgreSQL`. Select maintained supported versions during implementation. Build the client preview without a language, speech, vision, or image model. Seeded data must be enough to click through F1–F4 without a provider account.
 
-Modules: identity/configuration → lead, conversation, handoff → provider adapters → audit/error handling. UI requests pass through server-side validation and domain permissions before database writes or provider calls. For a worker-only tool, configuration uses an operator-only file/environment, not unnecessary registration screens.
+**One Next.js full-stack application with server-side domain modules and a small provider worker.** Modules: operator identity/campaign configuration → verified WhatsApp webhook → lead/conversation → fixed questionnaire → rubric scoring → operator handoff approval → queued notification/status → CSV/JSON export → audit/error handling. Every mutation passes server-side validation and business-scope authorization.
 
-Data flow: authorized input → validation/limits → persist minimal record → apply domain logic → human review where required → authorized external action/export → persisted outcome. Slow external operations use a bounded job table/worker where necessary. Start with cron or Postgres-backed job records; add Redis/BullMQ only if workflow concurrency/retry demands justify the extra service (the workflow-builder idea may warrant it after measurement).
+Data flow: verified inbound event → deduplicated lead/conversation → saved answer → deterministic score → operator-approved handoff → idempotent outbound job → provider status → export. Provider work is queued with bounded retries; scoring is synchronous. A failed provider action leaves visible retryable state and never false success.
 
-## Conceptual data model
-- `Lead(phone,consentAt,score)`
-- `Conversation(providerThreadId,status)`
-- `Handoff(leadId,assignedTo,status)`
-- Add stable IDs, created/updated timestamps and owner/business scope to persisted entities; keep personal fields only when required.
-- Job/Event when asynchronous: id, sourceEventId (unique per provider), entityId, state, attempts, nextAttemptAt and sanitized lastError. Replaying the same event must not duplicate an external effect.
-- AuditEntry: actor, action, resource, timestamp, outcome; redact tokens and sensitive bodies.
+## Conceptual data model and access
 
-Storage proposal: **PostgreSQL for business records and job/event state**. Objects are private by default and referenced by key; downloads require authorized expiring links. DB foreign keys and indexes are to be implemented after entity/volume approval, not presumed present. Enforce relationship ownership and unique provider IDs. Store financial values as integer paise with currency; choose exact decimal arithmetic for rates/quantities, and define rounding before invoice/royalty/calorie-independent calculations.
+- `Campaign(id,businessId,name,providerNumber,questionVersionId,rubricVersionId,status)` — Operator read/write; Worker read.
+- `Question(id,campaignId,version,order,type,prompt,choices,required)` — Operator read/write; Worker read; Lead sees only the current prompt through the provider.
+- `RubricVersion(id,campaignId,version,weights,threshold,createdBy,createdAt)` — Operator read/write; Worker read; Lead no access.
+- `Lead(id,businessId,campaignId,phone,providerThreadId,consentStatus,status,score,rubricVersionId)` — Operator read; Worker create/update; Lead only own provider conversation.
+- `Conversation(id,leadId,state,currentQuestionId,lastMessageAt)` — Operator read; Worker create/update.
+- `Answer(id,leadId,questionId,questionVersion,value,createdAt)` — Operator read; Worker create; Lead create through provider. Unique lead + question + version prevents duplicates.
+- `Handoff(id,leadId,assignedTo,templateVersion,idempotencyKey,providerMessageId,status,attempts,sanitizedError)` — Operator read/approve/retry; Worker create/update. Unique idempotency key.
+- `ProviderEvent(id,businessId,providerEventId,payloadHash,processedAt)` — Worker create; unique provider event ID.
+- `ExportBatch(id,businessId,filters,format,status,rowCount,checksum,createdBy)` — Operator read/create; Worker render/update.
+- `AuditEntry(actor,action,resource,timestamp,outcome)` — Operator read; service append. Redact tokens and message payloads.
+
+All entities carry stable IDs, business scope and created/updated timestamps. Foreign keys prevent cross-campaign/lead relationships. Question/rubric versions are stored with answers/scores/exports. Exact indexes/retention are implemented after LQ-01 to LQ-05 close.
 
 ## State flow and invariants
+
 `received → qualifying → qualified_or_unqualified → handed_off`
 
-Reject actions that do not apply to the current state; use a version/transaction guard on competing mutations. A failed provider action preserves retryable state and visible failure evidence. Finished/approved financial or contractual outputs are versioned rather than silently overwritten. No public publication or irreversible write is triggered merely by displaying a preview.
+- First valid inbound answer: `received → qualifying`; opt-out moves to `opted_out` and stops sends.
+- All required answers and successful scoring: `qualifying → qualified_or_unqualified`; invalid answers remain `qualifying`.
+- Operator-approved qualified handoff: `qualified_or_unqualified → handed_off`; provider failure moves to `handoff_failed` with retry to the approved handoff.
+- Unqualified leads are not handed off; they remain exportable with score/reason.
+- Duplicate provider events and notification retries cannot create duplicate leads, answers, handoffs or messages.
+
+Reject actions that do not apply to the current state and use version/transaction guards on competing mutations. A failed provider action preserves retryable state and visible evidence. No preview or export approves a handoff.
 
 ## Security and privacy model
-- Default single-business scope. Every resource query checks ownership/membership; role checking alone is insufficient. Explicitly public pages expose only publishable fields.
-- Operator authentication: use one maintained auth mechanism with secure sessions/CSRF protection as applicable. If worker-only, restrict OS/service account and configuration access instead. No phone OTP requirement without a real user need.
-- Store secrets on the server/environment; encrypt long-lived provider tokens and rotate on handover. HTTPS; never ship a service key to browser JavaScript.
-- Validate file type/size and identifiers; sanitize rendered rich text; parameterize DB access; rate-limit public entry points; avoid private-network URL fetching and revalidate redirects/DNS for any URL ingestion.
-- Validate provider webhook signature over the required raw payload; reject stale/replayed events when supported; persist before acknowledging when reliable processing requires it.
-- Use test data before production. Agree retention/deletion, access logs, backup retention and third-party processing consent with the client. Do not put original client screenshots/data in public portfolios.
+
+- Single-business scope. Every campaign, lead, answer, score, handoff and export query checks business ownership; no public lead dashboard.
+- Use maintained operator auth with secure sessions. Leads are identified only by verified provider thread/phone mapping; worker has least privilege and cannot approve/change rubric.
+- Verify webhook signatures over the required raw payload, reject stale/replayed events when supported, and persist before acknowledging. Rate-limit public entry points.
+- Store secrets server-side; encrypt long-lived provider tokens and rotate at handover. Validate phone, answer types/lengths and export filters; escape CSV formula prefixes.
+- Honor consent/opt-out and retention. Use synthetic leads until the client approves production data, provider terms and backup. Logs/exports redact tokens and unapproved personal fields.
 
 ## Product-specific safety / design decisions
-- Meta onboarding and template approval are dependencies.
-- The bot asks only the saved questions, scores them with the operator's rubric, and sends no campaign.
 
-These are proposed guardrails, not signed ADRs. Full OpenAPI, database DDL, exhaustive state diagrams and vendor-specific code contracts are intentionally deferred until approved scope/provider access.
+- The bot asks only saved questions, scores only the saved rubric and sends no campaign.
+- No handoff is marked sent without provider acceptance; operator approval is required.
+- Duplicate provider events and notification retries are idempotent.
+- Provider-denied fallback requires a written decision; simulated success is not acceptance evidence.
+
+These decisions are recorded with Status, Context, Decision and Consequences in `ADR.md`.

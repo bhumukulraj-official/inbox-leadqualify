@@ -8,12 +8,15 @@ Current description: proposed LeadQualify Bot pilot for Real Estate, EdTech, Coa
 | Gate | Evidence | Client approval | Status |
 |---|---|---|---|
 | M1 — scope feasibility | F1 inputs, sample data, access/permissions and provider sandbox success | Owner approves bounded scope and baseline fixtures | pending |
-| M2 — reviewable pilot | Demonstrate F1–F4 and failure handling on staging | Owner reviews artifacts and requests in-scope corrections | pending |
-| M3 — handover | Acceptance tests, repository/export, deployment instructions and restore evidence | Named signatory records final acceptance | pending |
+| M2 — reviewable pilot | Demonstrate F1–F5 and failure handling on staging | Owner reviews artifacts and requests in-scope corrections | pending |
+| M3 — handover | Acceptance tests, repository/export, deployment instructions, provider/score/export and restore evidence | Named signatory records final acceptance | pending |
 
 ## Go / no-go
 - Meta onboarding and template approval are dependencies.
-- The bot asks only the saved questions, scores them with the operator's rubric, and sends no campaign.
+- The bot asks only saved questions, scores only the saved rubric and sends no campaign.
+- No handoff is marked sent without provider acceptance; operator approval is required.
+- Duplicate provider events and notification retries must not create duplicate leads, answers, handoffs or messages.
+- WhatsApp-denied fallback requires a written decision; simulated success is not acceptance evidence.
 
 ## Fill in after completion
 - Repository URL:

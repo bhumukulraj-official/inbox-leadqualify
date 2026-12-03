@@ -100,21 +100,24 @@
       {
         "id": "M2",
         "name": "M2 — reviewable pilot",
-        "evidence": "Demonstrate F1–F4 and failure handling on staging",
+        "evidence": "Demonstrate F1–F5 and failure handling on staging",
         "clientApproval": "Owner reviews artifacts and requests in-scope corrections",
         "status": "pending"
       },
       {
         "id": "M3",
         "name": "M3 — handover",
-        "evidence": "Acceptance tests, repository/export, deployment instructions and restore evidence",
+        "evidence": "Acceptance tests, repository/export, deployment instructions, provider/score/export and restore evidence",
         "clientApproval": "Named signatory records final acceptance",
         "status": "pending"
       }
     ],
     "goNoGo": [
       "Meta onboarding and template approval are dependencies.",
-      "The bot asks only the saved questions, scores them with the operator's rubric, and sends no campaign."
+      "The bot asks only saved questions, scores only the saved rubric and sends no campaign.",
+      "No handoff is marked sent without provider acceptance; operator approval is required.",
+      "Duplicate provider events and notification retries must not create duplicate leads, answers, handoffs or messages.",
+      "WhatsApp-denied fallback requires a written decision; simulated success is not acceptance evidence."
     ],
     "repositoryUrl": null,
     "deploymentUrl": null,
