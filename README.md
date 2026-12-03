@@ -1,6 +1,6 @@
 # LeadQualify Bot - WhatsApp Sales Qualifier
 
-- Provisional development budget: **₹25,000** (bounded pilot MVP); within the owner's ₹2,000–₹50,000 range. Tax treatment is unconfirmed.
+- Provisional development budget: **₹33,000** (bounded pilot MVP); within the ₹25,000–₹35,000 project range. Tax treatment is unconfirmed.
 - Intended buyer: Real Estate, EdTech, Coaching. This describes a target persona, not a verified customer.
 - Build concept: A fixed WhatsApp-style questionnaire scores answers with the operator's rubric, then hands the lead to a person.
 - Client preview: seeded screens cover the pilot. No model API and no live provider account.

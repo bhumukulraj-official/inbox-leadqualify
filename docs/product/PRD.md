@@ -1,6 +1,6 @@
 # Product requirements — LeadQualify Bot
 
-Status: approved for build. Budget envelope: ₹25,000.
+Status: approved for build. Budget envelope: ₹33,000.
 
 ## Business problem
 Sales teams waste time on junk leads. The original business claims are supplied assumptions, not independently validated market statistics.
