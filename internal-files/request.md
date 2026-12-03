@@ -14,13 +14,14 @@ LeadQualify Bot - WhatsApp Sales Qualifier
 Sales teams waste time on junk leads. The original business claims are supplied assumptions, not independently validated market statistics.
 
 ## Build concept
-A fixed WhatsApp-style questionnaire scores answers with the operator's rubric, then hands the lead to a person.
+one verified WhatsApp conversation asks fixed questions, scores them with an editable rubric, obtains operator-approved handoff, and exports the lead record. No bulk outreach or autonomous closing.
 
 ## Requirements
-- **F1:** Open an on-screen chat for one campaign without calling WhatsApp.
-- **F2:** Ask a fixed qualification questionnaire.
-- **F3:** Score answers using an editable rubric.
-- **F4:** Hand a qualified lead to the operator with the answer log.
+- **F1:** One approved WhatsApp sandbox/live inbound conversation with verified webhook, campaign mapping and duplicate-event protection.
+- **F2:** Fixed, versioned qualification questionnaire with answer validation and opt-out handling.
+- **F3:** Editable, versioned scoring rubric and qualification threshold with a score breakdown.
+- **F4:** Operator-approved qualified handoff and assignee notification with provider delivery/failure status and safe retry.
+- **F5:** CSV/JSON lead export with score/rubric version, answers, consent/opt-out and handoff status, plus export audit.
 
 ## Budget the request would carry
 - Proposed: ₹33,000

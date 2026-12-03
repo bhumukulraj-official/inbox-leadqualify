@@ -1,4 +1,4 @@
-# Handover — LeadQualify-Bot
+# Handover — LeadQualify Bot
 
 **Handover checklist. No delivery, payment, source transfer or client acceptance has occurred.** Budget: ₹33,000 provisional, not proof of paid work.
 

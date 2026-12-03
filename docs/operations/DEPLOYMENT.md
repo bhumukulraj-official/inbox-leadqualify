@@ -1,4 +1,4 @@
-# Deployment, integrations and operations — LeadQualify-Bot
+# Deployment, integrations and operations — LeadQualify Bot
 
 Status: **proposed runbook, not a record of an existing deployment**. No source repository, host, WhatsApp/Meta account, database or production URL exists yet. Runtime: one Next.js full-stack application with one WhatsApp provider integration, a bounded provider worker and PostgreSQL. Exact commands and variable names below are proposed and must be pinned to the implementation at M1.
 
